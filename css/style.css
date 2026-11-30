@@ -700,6 +700,23 @@ body.center-head main > h1::before { inset-inline: 0; margin-inline: auto; }
 
 .search-form > .btn { border-radius: var(--r-sm); padding: 16px 36px; height: 100%; }
 
+/* סינון הזמנות (מנהל) — שני שדות ושני כפתורים באותה שורה */
+#bookingsFilter .search-form {
+    grid-template-columns: 1fr 1fr auto auto;
+}
+#bookingsFilter .search-form > .btn {
+    padding: 16px 28px;
+    white-space: nowrap;
+}
+@media (max-width: 860px) {
+    #bookingsFilter .search-form { grid-template-columns: 1fr 1fr; }
+    #bookingsFilter .search-form > .btn { grid-column: auto; margin-top: 0; }
+}
+@media (max-width: 520px) {
+    #bookingsFilter .search-form { grid-template-columns: 1fr; }
+    #bookingsFilter .search-form > .btn { grid-column: 1 / -1; }
+}
+
 /* ============================ 8. STATS / TRUST ============================ */
 .stats,
 .trust-strip {
@@ -1354,6 +1371,276 @@ body.center-head main > h1::before { inset-inline: 0; margin-inline: auto; }
 }
 .form-grid .form-row { margin-bottom: 0; }
 
+/* ==================== 15a-bis. TAGS PICKER ==================== */
+
+/* טופס יצירת הטיסה רחב יותר — יש בו 3 עמודות בשורה.
+   ההרחבה מוגבלת לטופס הזה בלבד (מזוהה ע"י בורר התגיות שבו),
+   כדי שטפסי ההתחברות, ההרשמה וההזמנה יישארו ברוחבם המקורי. */
+.form-card:has(.tags-row) {
+    max-width: 900px;
+}
+
+/* שדה בחירת תגיות בטופס יצירת טיסה (מנהל) */
+.tags-row { gap: 10px; }
+
+.tags-label {
+    font-size: .66rem;
+    font-weight: 700;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--text-3);
+}
+.tags-label small {
+    font-size: .8em;
+    letter-spacing: .04em;
+    text-transform: none;
+    font-weight: 400;
+    color: var(--text-3);
+    opacity: .8;
+}
+
+.tag-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+}
+
+/* תיבת סימון מוסתרת — התווית כולה משמשת ככפתור */
+.tag-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 13px;
+    border: 1px solid var(--line-2);
+    border-radius: 999px;
+    background: var(--surface);
+    font-size: .78rem;
+    font-weight: 500;
+    color: var(--text-2);
+    cursor: pointer;
+    user-select: none;
+    transition: border-color .2s var(--ease), background .2s var(--ease),
+                color .2s var(--ease);
+}
+.tag-option input {
+    /* נשאר נגיש למקלדת ולקורא מסך, אך אינו מוצג ויזואלית */
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+.tag-option:hover { border-color: var(--gold); }
+.tag-option:has(input:checked) {
+    border-color: var(--gold);
+    background: color-mix(in srgb, var(--gold) 12%, transparent);
+    color: var(--gold);
+    font-weight: 600;
+}
+.tag-option:has(input:focus-visible) {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+}
+
+.tags-loading,
+.tags-empty {
+    font-size: .76rem;
+    color: var(--text-3);
+}
+
+/* ==================== 15a-ter. TIME PREVIEW ==================== */
+
+/* תצוגה מקדימה של זמני הטיסה — מקומי מול UTC.
+   קיימת כי שעת המראה בשעות הלילה מזיזה את התאריך בהמרה ל-UTC. */
+.time-preview {
+    margin-bottom: var(--s5);
+    padding: var(--s4) var(--s5);
+    border: 1px solid var(--line);
+    border-inline-start: 3px solid var(--gold);
+    border-radius: var(--r-md);
+    background: var(--paper-2);
+}
+
+.time-preview-head {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    margin-bottom: var(--s3);
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--text-3);
+}
+.time-preview-head svg {
+    width: 14px;
+    height: 14px;
+    color: var(--gold);
+    flex-shrink: 0;
+}
+
+.time-preview-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: var(--s3) var(--s5);
+    margin: 0;
+}
+.time-preview-list > div {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+.time-preview-list dt {
+    font-size: .68rem;
+    font-weight: 500;
+    color: var(--text-3);
+    letter-spacing: .02em;
+}
+.time-preview-list dd {
+    margin: 0;
+    font-size: .86rem;
+    font-weight: 600;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+}
+
+/* אזהרה על הזזת תאריך — רק כשההמראה בשעות הלילה */
+.time-preview-note {
+    margin: var(--s3) 0 0;
+    padding: var(--s3);
+    border-radius: var(--r-sm);
+    background: var(--warn-wash);
+    color: var(--warn);
+    font-size: .76rem;
+    line-height: 1.6;
+}
+
+@media (prefers-color-scheme: dark) {
+    .time-preview-note { background: #241d0c; }
+}
+
+/* ==================== 15b. AIRPORT AUTOCOMPLETE ==================== */
+
+/* שדה עם השלמה אוטומטית — עוגן למיקום רשימת ההצעות */
+.airport-field {
+    position: relative;
+}
+
+/* .form-card חתוך ב-overflow:hidden, מה שהיה מסתיר את הרשימה שנפתחת
+   מטה. אנחנו משחררים את הגלישה רק כשיש שדה השלמה בטופס. */
+.form-card:has(.airport-field) {
+    overflow: visible;
+}
+
+.airport-suggestions {
+    position: absolute;
+    inset-inline: 0;
+    top: calc(100% + 6px);
+    z-index: 60;
+
+    margin: 0;
+    padding: 6px;
+    list-style: none;
+
+    max-height: 288px;
+    overflow-y: auto;
+
+    background: var(--surface);
+    border: 1px solid var(--line-2, var(--line));
+    border-radius: var(--r-sm);
+    box-shadow: var(--e3, 0 12px 32px rgba(12, 25, 34, .14));
+}
+
+.airport-suggestion {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s3);
+
+    padding: 10px 12px;
+    border-radius: calc(var(--r-sm) - 2px);
+    cursor: pointer;
+    transition: background .15s var(--ease);
+}
+
+.airport-suggestion:hover,
+.airport-suggestion.is-active {
+    background: rgba(26, 106, 158, .09);
+}
+
+.airport-suggestion__main {
+    font-size: .875rem;
+    font-weight: 500;
+    color: var(--ink);
+}
+
+.airport-suggestion__meta {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s2);
+    flex-shrink: 0;
+}
+
+.airport-suggestion__code {
+    font-family: var(--f-ui);
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    color: var(--navy-3);
+    background: rgba(26, 106, 158, .08);
+    border-radius: 5px;
+    padding: 2px 7px;
+}
+
+.airport-suggestion__country {
+    font-size: .72rem;
+    color: var(--text-3);
+    font-weight: 500;
+}
+
+@media (max-width: 560px) {
+    .airport-suggestion__country { display: none; }
+    .airport-suggestions { max-height: 240px; }
+}
+
+/* --- התאמות לעמודים שהשדה בהם אינו .form-card --- */
+
+/* חיפוש הטיסות בעמוד הראשי: .search-card חתוך ב-overflow כדי
+   לעבוד כ"כרטיס" מונפש — משחררים גלישה רק כשיש בו השלמה אוטומטית. */
+.search-card:has(.airport-field) {
+    overflow: visible;
+}
+
+/* .field הוא flex-column עם overflow מרומז — ההצעות צריכות לצאת ממנו */
+.field.airport-field {
+    padding-bottom: 11px;
+}
+
+/* הרשימה נפתחת ברוחב השדה עצמו, ולא נמתחת על כל רוחב השורה */
+.field.airport-field .airport-suggestions {
+    inset-inline: 0;
+    min-width: 260px;
+}
+
+/* שדות הסינון ב"כל הטיסות" הם input אחיד — הרשימה נפתחת מתחת ל-input,
+   ולא מתחת לתווית. לכן העוגן הוא ה-input עצמו. */
+.filters .airport-field {
+    display: inline-block;
+    position: relative;
+    vertical-align: middle;
+}
+
+.filters .airport-field input[type="text"] {
+    /* ביטול uppercase שמקשה על קריאה בזמן הקלדה חופשית */
+    text-transform: none;
+    width: 100%;
+}
+
+.filters .airport-field .airport-suggestions {
+    min-width: 260px;
+}
+
 /* ============================ 16. SEATS ============================ */
 .legend,
 .seats-legend {
@@ -1846,6 +2133,13 @@ body.center-head main > h1::before { inset-inline: 0; margin-inline: auto; }
 }
 
 /* ============================ 21. RESPONSIVE ============================ */
+/* טופס יצירת הטיסה רחב (900px); מתחת לכך 3 עמודות נדחסות מדי → 2 עמודות.
+   שאר הטפסים (התחברות, הרשמה, הזמנה) נשארים ב-580px — ולכן 3 עמודות
+   שם מצטמצמות ל-2 כברירת המחדל המקורית. */
+@media (max-width: 980px) {
+    .form-card:has(.tags-row) .form-grid { grid-template-columns: 1fr 1fr; }
+}
+
 @media (max-width: 1020px) {
     .form-grid { grid-template-columns: 1fr 1fr; }
 }

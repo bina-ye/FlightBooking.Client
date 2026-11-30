@@ -8,20 +8,33 @@ const bookingsMessage = document.getElementById("bookingsMessage");
 const bookingsMeta = document.getElementById("bookingsMeta");
 const adminNotice = document.getElementById("adminNotice");
 
+const filterForm = document.getElementById("filterForm");
+const bookingsFilter = document.getElementById("bookingsFilter");
+const filterEmail = document.getElementById("filterEmail");
+const filterBookingCode = document.getElementById("filterBookingCode");
+const filterMessage = document.getElementById("filterMessage");
+
 let currentPage = 1;
 const pageSize = 12;
+
+// תנאי הסינון הפעילים. נשמרים כדי להעבירם גם בעמודי ההמשך (pagination).
+let activeFilters = { email: "", bookingCode: "" };
+
+function hasActiveFilters() {
+    return Boolean(activeFilters.email || activeFilters.bookingCode);
+}
 
 /* ---------- פורמט ---------- */
 
 function formatDateTime(isoString) {
     if (!isoString) return "—";
-    const d = new Date(isoString);
-    return Number.isNaN(d.getTime())
-        ? "—"
-        : d.toLocaleString("he-IL", {
+    const d = parseServerDate(isoString);
+    return d
+        ? d.toLocaleString("he-IL", {
             day: "2-digit", month: "2-digit", year: "numeric",
             hour: "2-digit", minute: "2-digit"
-        });
+        })
+        : "—";
 }
 
 function formatPrice(amount) {
@@ -119,23 +132,28 @@ async function loadAllBookings() {
     bookingsMeta.textContent = "טוען הזמנות…";
 
     try {
-        const data = await apiFetch(
-            `/bookings/all?pageNumber=${currentPage}&pageSize=${pageSize}`,
-            { cache: "no-store" });
+        const data = await getAllBookings({
+            pageNumber: currentPage,
+            pageSize,
+            email: activeFilters.email,
+            bookingCode: activeFilters.bookingCode
+        });
 
         const items = data.items || [];
         bookingsList.innerHTML = "";
 
         if (items.length === 0) {
-            bookingsMeta.textContent = "";
-            bookingsList.innerHTML =
-                '<div class="message message-info" style="display:block">עדיין לא בוצעו הזמנות במערכת.</div>';
+            bookingsMeta.textContent = hasActiveFilters() ? "אין תוצאות" : "";
+            bookingsList.innerHTML = hasActiveFilters()
+                ? '<div class="message message-info" style="display:block">לא נמצאו הזמנות המתאימות לסינון.</div>'
+                : '<div class="message message-info" style="display:block">עדיין לא בוצעו הזמנות במערכת.</div>';
             return;
         }
 
         const totalPages = data.totalPages || Math.ceil((data.totalCount || items.length) / pageSize);
-        bookingsMeta.textContent =
-            `${data.totalCount ?? items.length} הזמנות · עמוד ${currentPage} מתוך ${totalPages}`;
+        bookingsMeta.textContent = hasActiveFilters()
+            ? `${data.totalCount ?? items.length} תוצאות · עמוד ${currentPage} מתוך ${totalPages}`
+            : `${data.totalCount ?? items.length} הזמנות · עמוד ${currentPage} מתוך ${totalPages}`;
 
         items.forEach(item => bookingsList.appendChild(renderBooking(item)));
         renderPagination(currentPage, totalPages);
@@ -172,6 +190,42 @@ async function cancelBookingRow(id) {
     }
 }
 
+/* ---------- סינון ---------- */
+
+// איסוף תנאי הסינון מהטופס, איפוס לעמוד הראשון וטעינה מהשרת
+function applyFilters() {
+    activeFilters = {
+        email: filterEmail.value.trim(),
+        bookingCode: filterBookingCode.value.trim()
+    };
+    currentPage = 1;
+
+    showMessage("filterMessage",
+        hasActiveFilters() ? "מציג תוצאות מסוננות" : "", "success");
+
+    loadAllBookings();
+}
+
+function wireFilters() {
+    if (!filterForm) return;
+
+    filterForm.addEventListener("submit", event => {
+        event.preventDefault();
+        applyFilters();
+    });
+
+    // "נקה" — מחזיר את הטופס למצבו ההתחלתי ומציג את כל ההזמנות
+    filterForm.addEventListener("reset", () => {
+        // ה-reset של הדפדפן מתבצע אחרי האירוע — לכן דוחים את הקריאה לתור הבא
+        setTimeout(() => {
+            activeFilters = { email: "", bookingCode: "" };
+            currentPage = 1;
+            showMessage("filterMessage", "");
+            loadAllBookings();
+        }, 0);
+    });
+}
+
 /* ---------- אתחול ---------- */
 
 (function init() {
@@ -199,5 +253,8 @@ async function cancelBookingRow(id) {
     }
 
     adminNotice.style.display = "none";
+    // שורת הסינון נחשפת רק למנהל — כדי שלא תוצג למי שאין הרשאה
+    if (bookingsFilter) bookingsFilter.hidden = false;
+    wireFilters();
     loadAllBookings();
 })();

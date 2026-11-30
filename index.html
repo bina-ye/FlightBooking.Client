@@ -121,24 +121,26 @@
                 <h2>חיפוש טיסה</h2>
 
                 <form id="searchForm" class="search-form">
-                    <div class="field">
+                    <div class="field airport-field">
                         <label for="origin">מוצא</label>
-                        <select id="origin" name="origin" required>
-                            <option value="TLV" selected>תל אביב (TLV)</option>
-                            <option value="JFK">ניו יורק (JFK)</option>
-                            <option value="LHR">לונדון (LHR)</option>
-                            <option value="CDG">פריז (CDG)</option>
-                        </select>
+                        <input type="text" id="origin" required
+                               placeholder="הקלידו עיר, מדינה או קוד נמל"
+                               autocomplete="off" role="combobox"
+                               aria-expanded="false" aria-autocomplete="list"
+                               aria-controls="originSuggestions">
+                        <input type="hidden" id="originCodeValue">
+                        <ul id="originSuggestions" class="airport-suggestions" role="listbox" hidden></ul>
                     </div>
 
-                    <div class="field">
+                    <div class="field airport-field">
                         <label for="destination">יעד</label>
-                        <select id="destination" name="destination" required>
-                            <option value="TLV">תל אביב (TLV)</option>
-                            <option value="JFK" selected>ניו יורק (JFK)</option>
-                            <option value="LHR">לונדון (LHR)</option>
-                            <option value="CDG">פריז (CDG)</option>
-                        </select>
+                        <input type="text" id="destination" required
+                               placeholder="הקלידו עיר, מדינה או קוד נמל"
+                               autocomplete="off" role="combobox"
+                               aria-expanded="false" aria-autocomplete="list"
+                               aria-controls="destinationSuggestions">
+                        <input type="hidden" id="destinationCodeValue">
+                        <ul id="destinationSuggestions" class="airport-suggestions" role="listbox" hidden></ul>
                     </div>
 
                     <div class="field">
@@ -234,6 +236,7 @@
 
     <script src="js/api.js"></script>
     <script src="js/auth.js"></script>
+    <script src="js/airport-autocomplete.js"></script>
     <script src="js/flights.js"></script>
 </body>
 </html>

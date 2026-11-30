@@ -1,6 +1,10 @@
 // קטלוג כל הטיסות — GET /api/flights/catalog
 const PAGE_SIZE = 9;
 
+// מופעי ההשלמה האוטומטית של שדות הנמל — מאותחלים ב-DOMContentLoaded
+let filterOriginAutocomplete = null;
+let filterDestinationAutocomplete = null;
+
 document.addEventListener('DOMContentLoaded', () => {
   hideMessage('message');
 
@@ -20,6 +24,13 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   loadCatalog(1);
+  loadTagFilter();
+
+  // השלמה אוטומטית לשדות הנמל — הקוד שנבחר נשמר בשדות הנסתרים
+  filterOriginAutocomplete = initFilterAirport(
+    'filterOrigin', 'filterOriginCode', 'filterOriginSuggestions');
+  filterDestinationAutocomplete = initFilterAirport(
+    'filterDestination', 'filterDestinationCode', 'filterDestinationSuggestions');
 
   document.getElementById('filterBtn')?.addEventListener('click', () => loadCatalog(1));
   document.getElementById('clearFilterBtn')?.addEventListener('click', () => {
@@ -27,7 +38,13 @@ document.addEventListener('DOMContentLoaded', () => {
       const el = document.getElementById(id);
       if (el) el.value = '';
     });
+    // ניקוי הקודים שנבחרו בהשלמה האוטומטית
+    filterOriginAutocomplete?.reset();
+    filterDestinationAutocomplete?.reset();
     if (toEl) toEl.min = minDate;
+    // ניקוי סימוני התגיות
+    document.querySelectorAll('input[name="filterTag"]:checked')
+      .forEach(cb => { cb.checked = false; });
     loadCatalog(1);
   });
 
@@ -39,25 +56,76 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 
+/** אתחול השלמה אוטומטית לשדה סינון אחד; מחזיר null אם השדות חסרים */
+function initFilterAirport(inputId, hiddenId, listId) {
+  const input = document.getElementById(inputId);
+  const hidden = document.getElementById(hiddenId);
+  const list = document.getElementById(listId);
+
+  if (!input || !hidden || !list || typeof createAirportAutocomplete !== 'function') {
+    return null;
+  }
+
+  return createAirportAutocomplete({ input, hidden, list });
+}
+
+/**
+ * הקוד שנבחר בהשלמה האוטומטית בלבד. אין נפילה חזרה לטקסט חופשי:
+ * אם המשתמש הקליד "אמסטרדם" בלי לבחור מהרשימה — אין קוד, והסינון
+ * לא יישלח עבור השדה הזה, במקום לשלוח סינון שלא מסנן כלום.
+ */
+function selectedAirportCode(hiddenId) {
+  return document.getElementById(hiddenId)?.value.trim() ?? '';
+}
+
+/**
+ * בודק שכל שדה נמל שהוקלד בו טקסט — נבחר מהרשימה.
+ * מחזיר הודעה למשתמש, או null אם הכל תקין.
+ */
+function validateAirportFilters(
+  { inputId, hiddenId, label }) {
+
+  const typed = document.getElementById(inputId)?.value.trim() ?? '';
+  if (!typed) return null;                       // ריק = אין סינון, תקין
+
+  return selectedAirportCode(hiddenId)
+    ? null
+    : `בחרו נמל ${label} מהרשימה — או נקו את השדה.`;
+}
+
+/** שגיאת ולידציה של הסינון — נבדלת מכשל רשת כדי להציג הודעה מדויקת */
+function validationError(message) {
+  const error = new Error(message);
+  error.name = 'ValidationError';
+  return error;
+}
+
 /** מחזיר את ערכי הסינון, זורק שגיאה אם הערכים אינם חוקיים */
 function buildCatalogParams(page) {
   const params = new URLSearchParams({ pageNumber: page, pageSize: PAGE_SIZE });
 
-  const origin = document.getElementById('filterOrigin')?.value.trim();
-  const destination = document.getElementById('filterDestination')?.value.trim();
+  // שדות נמל — רק בחירה מהרשימה נחשבת
+  const airportError =
+    validateAirportFilters({ inputId: 'filterOrigin', hiddenId: 'filterOriginCode', label: 'מוצא' }) ||
+    validateAirportFilters({ inputId: 'filterDestination', hiddenId: 'filterDestinationCode', label: 'יעד' });
+
+  if (airportError) throw validationError(airportError);
+
+  const origin = selectedAirportCode('filterOriginCode');
+  const destination = selectedAirportCode('filterDestinationCode');
   const fromDate = document.getElementById('filterFrom')?.value;
   const toDate = document.getElementById('filterTo')?.value;
 
   const today = toIsoDate(new Date());
 
   if (fromDate && fromDate < today) {
-    throw new Error('לא ניתן לסנן מתאריך שכבר עבר.');
+    throw validationError('לא ניתן לסנן מתאריך שכבר עבר.');
   }
   if (toDate && toDate < today) {
-    throw new Error('תאריך הסיום לא יכול להיות בעבר.');
+    throw validationError('תאריך הסיום לא יכול להיות בעבר.');
   }
   if (fromDate && toDate && toDate < fromDate) {
-    throw new Error('תאריך הסיום לא יכול להיות לפני תאריך ההתחלה.');
+    throw validationError('תאריך הסיום לא יכול להיות לפני תאריך ההתחלה.');
   }
 
   if (origin) params.set('originCode', origin.toUpperCase());
@@ -65,7 +133,51 @@ function buildCatalogParams(page) {
   if (fromDate) params.set('fromDate', fromDate);
   if (toDate) params.set('toDate', toDate);
 
-  return { params, hasFilter: Boolean(origin || destination || fromDate || toDate) };
+  // תגיות מסומנות — נשלחות כשמות, אחת לכל פרמטר (AND בשרת).
+  // URLSearchParams.append חוזר על אותו מפתח, וזה מה שה-API מצפה לו.
+  const tags = getSelectedTags();
+  tags.forEach(tag => params.append('tags', tag));
+
+  return {
+    params,
+    hasFilter: Boolean(origin || destination || fromDate || toDate || tags.length)
+  };
+}
+
+/** שמות התגיות המסומנות בסינון */
+function getSelectedTags() {
+  return Array.from(document.querySelectorAll('input[name="filterTag"]:checked'))
+    .map(cb => cb.value)
+    .filter(Boolean);
+}
+
+/** טעינת התגיות לכפתורי הסינון — כישלון לא חוסם את שאר הסינון */
+async function loadTagFilter() {
+  const box = document.getElementById('filterTags');
+  if (!box) return;
+
+  try {
+    // ציבורי — אין צורך בהרשאת מנהל כדי לסנן
+    const tags = await apiFetch('/flights/tags/public', { cache: 'no-store' });
+
+    if (!Array.isArray(tags) || tags.length === 0) {
+      document.getElementById('tagsFilter')?.remove();
+      return;
+    }
+
+    box.innerHTML = tags.map(t => {
+      const name = esc(t.name);
+      return `<label class="tag-option">
+                <input type="checkbox" name="filterTag" value="${name}">
+                <span>${name}</span>
+              </label>`;
+    }).join('');
+
+  } catch (error) {
+    console.error('טעינת תגיות הסינון נכשלה:', error);
+    // בלי תגיות — מסתירים את האזור כולו, שאר הסינון ממשיך לעבוד
+    document.getElementById('tagsFilter')?.remove();
+  }
 }
 
 async function loadCatalog(page) {
@@ -114,6 +226,14 @@ async function loadCatalog(page) {
   } catch (err) {
     meta.textContent = '';
     list.innerHTML = '';
+
+    // שגיאת ולידציה שהעלינו בעצמנו (למשל נמל שהוקלד בלי לבחור מהרשימה)
+    // אינה כשל רשת — מציגים את ההודעה כמו שהיא, בלי כפתור "ניסיון חוזר".
+    if (err?.name === 'ValidationError') {
+      showMessage('message', err.message, 'error');
+      return;
+    }
+
     // כשל רשת / timeout — מסר ברור עם כפתור ניסיון חוזר (בלי לרענן את העמוד)
     const isNetwork = err?.status === 0
       || err?.name === 'TimeoutError'
@@ -147,12 +267,20 @@ function renderFlightCard(flight) {
   const seats = Number(flight.availableSeatsCount) || 0;
   const soldOut = seats === 0;
 
+  // תגיות הטיסה — מגיעות מהשרת כשמות. ריק = אין תגיות
+  const tags = Array.isArray(flight.tags) ? flight.tags : [];
+  const tagsHtml = tags.length
+    ? `<ul class="flight-tags">${tags.map(t => `<li class="flight-tag">${esc(t)}</li>`).join('')}</ul>`
+    : '';
+
   return `
     <article class="flight-card">
       <div class="flight-head">
         <span class="flight-number">${esc(flight.flightNumber)}</span>
         <span class="flight-price">${price}</span>
       </div>
+
+      ${tagsHtml}
 
       <div class="flight-route">
         <div class="route-side">
@@ -230,20 +358,6 @@ function toIsoDate(d) {
     String(d.getMonth() + 1).padStart(2, '0'),
     String(d.getDate()).padStart(2, '0')
   ].join('-');
-}
-
-function parseServerDate(value) {
-  if (!value) return null;
-  if (value instanceof Date) return value;
-
-  let normalized = String(value);
-  // DateTime ללא סיומת אזור זמן מגיע מהשרת כ-UTC
-  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(normalized)) {
-    normalized += 'Z';
-  }
-
-  const d = new Date(normalized);
-  return Number.isNaN(d.getTime()) ? null : d;
 }
 
 function formatDateTime(value) {

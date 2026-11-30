@@ -53,13 +53,25 @@
                         <label for="flightNumber">מספר טיסה</label>
                         <input type="text" id="flightNumber" required placeholder="LY999">
                     </div>
-                    <div class="form-row">
-                        <label for="originCode">מוצא (קוד)</label>
-                        <input type="text" id="originCode" required maxlength="3" placeholder="TLV">
+                    <div class="form-row airport-field">
+                        <label for="originCode">מוצא</label>
+                        <input type="text" id="originCode" required
+                               placeholder="חיפוש: לונדון, TLV, פריז…"
+                               autocomplete="off" role="combobox"
+                               aria-expanded="false" aria-autocomplete="list"
+                               aria-controls="originSuggestions">
+                        <input type="hidden" id="originCodeValue" name="originCode">
+                        <ul id="originSuggestions" class="airport-suggestions" role="listbox" hidden></ul>
                     </div>
-                    <div class="form-row">
-                        <label for="destinationCode">יעד (קוד)</label>
-                        <input type="text" id="destinationCode" required maxlength="3" placeholder="JFK">
+                    <div class="form-row airport-field">
+                        <label for="destinationCode">יעד</label>
+                        <input type="text" id="destinationCode" required
+                               placeholder="חיפוש: ניו יורק, JFK, רומא…"
+                               autocomplete="off" role="combobox"
+                               aria-expanded="false" aria-autocomplete="list"
+                               aria-controls="destinationSuggestions">
+                        <input type="hidden" id="destinationCodeValue" name="destinationCode">
+                        <ul id="destinationSuggestions" class="airport-suggestions" role="listbox" hidden></ul>
                     </div>
                 </div>
 
@@ -74,6 +86,39 @@
                     </div>
                 </div>
 
+                <!-- תצוגה מקדימה: הזמנים בשעון מקומי ובשעון UTC, כדי
+                     שהמנהל יראה אם התאריך "זז" בהמרה. השרת שומר UTC. -->
+                <div id="timePreview" class="time-preview" hidden>
+                    <div class="time-preview-head">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+                             aria-hidden="true">
+                            <circle cx="12" cy="12" r="9"></circle>
+                            <path d="M12 7v5l3 2"></path>
+                        </svg>
+                        <span>תצוגה מקדימה של הזמנים</span>
+                    </div>
+                    <dl class="time-preview-list">
+                        <div>
+                            <dt>המראה — השעון שלך</dt>
+                            <dd id="previewDepLocal">—</dd>
+                        </div>
+                        <div>
+                            <dt>המראה — כפי שנשמר (UTC)</dt>
+                            <dd id="previewDepUtc">—</dd>
+                        </div>
+                        <div>
+                            <dt>נחיתה — השעון שלך</dt>
+                            <dd id="previewArrLocal">—</dd>
+                        </div>
+                        <div>
+                            <dt>פתיחת צ׳ק-אין / עלייה למטוס</dt>
+                            <dd id="previewDerived">—</dd>
+                        </div>
+                    </dl>
+                    <p id="previewNote" class="time-preview-note" hidden></p>
+                </div>
+
                 <div class="form-grid">
                     <div class="form-row">
                         <label for="price">מחיר (₪)</label>
@@ -86,6 +131,14 @@
                     <div class="form-row">
                         <label for="aircraftType">סוג מטוס</label>
                         <input type="text" id="aircraftType" required maxlength="50" placeholder="Boeing 787">
+                    </div>
+                </div>
+
+                <div class="form-row tags-row">
+                    <span class="tags-label">תגיות הטיסה <small>(אופציונלי)</small></span>
+                    <div id="tagOptions" class="tag-options" role="group"
+                         aria-label="תגיות הטיסה">
+                        <span class="tags-loading">טוען תגיות…</span>
                     </div>
                 </div>
 
@@ -135,6 +188,7 @@
 
     <script src="js/api.js"></script>
     <script src="js/auth.js"></script>
+    <script src="js/airport-autocomplete.js"></script>
     <script src="js/admin.js"></script>
 </body>
 </html>

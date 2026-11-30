@@ -47,6 +47,33 @@
 
             <div id="bookingsMessage" class="message" style="display:none"></div>
 
+            <section id="bookingsFilter" class="search-card" aria-label="סינון הזמנות" hidden>
+                <h2>סינון הזמנות</h2>
+
+                <form id="filterForm" class="search-form" role="search">
+                    <div class="field">
+                        <label for="filterEmail">מיל לקוח</label>
+                        <input type="email" id="filterEmail" name="email"
+                               placeholder="לדוגמה: sara@example.com"
+                               autocomplete="off" dir="ltr">
+                    </div>
+
+                    <div class="field">
+                        <label for="filterBookingCode">קוד הזמנה</label>
+                        <input type="text" id="filterBookingCode" name="bookingCode"
+                               placeholder="לדוגמה: A7K2M9"
+                               autocomplete="off" dir="ltr" maxlength="12">
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">סנן</button>
+                    <button type="reset" id="filterClear" class="btn btn-outline">נקה</button>
+                </form>
+
+                <!-- קורא מסך יקריא את מצב הסינון -->
+                <div id="filterMessage" class="message" role="status" aria-live="polite"
+                     style="display:none"></div>
+            </section>
+
             <div id="bookingsList" class="results-grid"></div>
             <div id="pagination" class="pagination"></div>
         </div>

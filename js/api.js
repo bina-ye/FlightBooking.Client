@@ -95,6 +95,34 @@ function showMessage(elementId, text, type = "error") {
     el.className = `message message-${type}`;
     el.style.display = text ? "block" : "none";
 }
+
+/* ============================================================
+   פרסור תאריכים מהשרת
+   ------------------------------------------------------------
+   השרת שומר את כל הזמנים ב-UTC. אם המחרוזת מגיעה בלי סיומת אזור
+   זמן (למשל "2026-12-20T08:00:00"), הדפדפן היה מפרש אותה כשעה
+   מקומית — וזו שגיאה של שעתיים-שלוש. לכן מוסיפים "Z" לפני הפרסור.
+   ============================================================ */
+function parseServerDate(value) {
+    if (!value) return null;
+    if (value instanceof Date) return value;
+
+    let normalized = String(value);
+    // DateTime ללא סיומת אזור זמן מגיע מהשרת כ-UTC
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(normalized)) {
+        normalized += "Z";
+    }
+
+    const d = new Date(normalized);
+    return Number.isNaN(d.getTime()) ? null : d;
+}
+
+/** האם התאריך שהגיע מהשרת כבר עבר (לפי UTC)? מחזיר false אם אין תאריך תקין. */
+function isPastServerDate(value) {
+    const d = parseServerDate(value);
+    return d ? d <= new Date() : false;
+}
+
 /* ============================================================
    הזמנות — עדכון ומחיקה
    ============================================================ */
@@ -150,4 +178,21 @@ async function getMyBookings(pageNumber = 1, pageSize = 10) {
         pageSize: String(pageSize)
     });
     return apiFetch(`/bookings/my?${params.toString()}`);
+}
+
+// כל ההזמנות במערכת (מנהל בלבד) — עם סינון אופציונלי לפי מיל וקוד הזמנה.
+// כל סינון נשלח לשרת רק אם הוזן; אחרת הפרמטר לא נכלל בבקשה.
+async function getAllBookings({ pageNumber = 1, pageSize = 10, email = "", bookingCode = "" } = {}) {
+    const params = new URLSearchParams({
+        pageNumber: String(pageNumber),
+        pageSize: String(pageSize)
+    });
+
+    const trimmedEmail = String(email).trim();
+    const trimmedCode = String(bookingCode).trim();
+
+    if (trimmedEmail) params.set("email", trimmedEmail);
+    if (trimmedCode) params.set("bookingCode", trimmedCode);
+
+    return apiFetch(`/bookings/all?${params.toString()}`, { cache: "no-store" });
 }

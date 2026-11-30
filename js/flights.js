@@ -19,15 +19,16 @@ function setDefaultDate() {
 }
 // תצוגת שעה
 function formatDateTime(isoString) {
-    if (!isoString) return "";
-    const date = new Date(isoString);
-    return date.toLocaleString("he-IL", {
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit"
-    });
+    const date = parseServerDate(isoString);
+    return date
+        ? date.toLocaleString("he-IL", {
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit"
+        })
+        : "";
 }
 
 function formatPrice(amount) {
@@ -50,7 +51,13 @@ function renderFlight(flight) {
     const card = document.createElement("article");
     card.className = "flight-card";
 
-    const isClosed = flight.departureTime && new Date(flight.departureTime) <= new Date();
+    const isClosed = isPastServerDate(flight.departureTime);
+
+    // תגיות הטיסה — מגיעות מהשרת כשמות
+    const tags = Array.isArray(flight.tags) ? flight.tags : [];
+    const tagsHtml = tags.length
+        ? `<ul class="flight-tags">${tags.map(t => `<li class="flight-tag">${esc(t)}</li>`).join("")}</ul>`
+        : "";
 
     card.innerHTML = `
         <div class="flight-main">
@@ -64,6 +71,7 @@ function renderFlight(flight) {
                 <span>יציאה: ${formatDateTime(flight.departureTime)}</span>
                 <span>נחיתה: ${formatDateTime(flight.arrivalTime)}</span>
             </div>
+            ${tagsHtml}
         </div>
         <div class="flight-side">
             <div class="flight-price">${formatPrice(flight.price)}</div>
@@ -119,11 +127,22 @@ function renderSkeleton() {
 }
 
 async function runSearch() {
-    const origin = document.getElementById("origin").value;
-    const destination = document.getElementById("destination").value;
+    // הקוד נלקח מהשדה הנסתר — כלומר חייב נמל שנבחר מהרשימה, לא טקסט חופשי
+    const origin = document.getElementById("originCodeValue").value.trim();
+    const destination = document.getElementById("destinationCodeValue").value.trim();
     const departureDate = document.getElementById("departureDate").value;
 
     showMessage(searchMessage, "");
+
+    // ולידציה: שני הנמלים חייבים להיבחר מהרשימה
+    if (!origin) {
+        showMessage(searchMessage, "יש לבחור נמל מוצא מהרשימה.");
+        return;
+    }
+    if (!destination) {
+        showMessage(searchMessage, "יש לבחור נמל יעד מהרשימה.");
+        return;
+    }
 
     if (origin === destination) {
         showMessage(searchMessage, "המוצא והיעד חייבים להיות שונים.");
@@ -191,6 +210,19 @@ searchForm.addEventListener("submit", event => {
     event.preventDefault();
     currentPage = 1;
     runSearch();
+});
+
+// השלמה אוטומטית — המשתמש מקליד עיר/מדינה/קוד, והקוד נשמר בשדה הנסתר
+createAirportAutocomplete({
+    input: document.getElementById("origin"),
+    hidden: document.getElementById("originCodeValue"),
+    list: document.getElementById("originSuggestions")
+});
+
+createAirportAutocomplete({
+    input: document.getElementById("destination"),
+    hidden: document.getElementById("destinationCodeValue"),
+    list: document.getElementById("destinationSuggestions")
 });
 
 // אתחול

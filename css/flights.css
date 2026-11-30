@@ -114,6 +114,36 @@
   font-size: .82rem;
 }
 
+/* --- סינון לפי תגיות — שורה מתחת לשאר הסינון --- */
+.filters-tags {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s3);
+  flex-wrap: wrap;
+  padding-top: var(--s4);
+  margin-top: var(--s4);
+  border-top: 1px solid var(--line);
+}
+
+.filters-tags-label {
+  flex: 0 0 auto;
+  padding-top: 6px;
+  font-family: var(--f-display);
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.filters-tags .tag-options { flex: 1; }
+
+/* כפתורי התגיות בסינון — קטנים מעט מהבורר בטופס המנהל */
+.filters-tags .tag-option {
+  padding: 6px 12px;
+  font-size: .75rem;
+}
+
 /* ---------------------------- 3. גריד כרטיסים ---------------------------- */
 .flight-list,
 .results-grid {
@@ -297,6 +327,28 @@
 }
 
 .flight-card:hover .route-arrow { color: var(--gold); }
+
+/* --- תגיות הטיסה (many-to-many מהשרת) --- */
+.flight-tags {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 0;
+}
+
+.flight-tag {
+  font-size: .68rem;
+  font-weight: 500;
+  line-height: 1;
+  padding: 5px 10px;
+  border-radius: 999px;
+  color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--gold) 35%, transparent);
+  white-space: nowrap;
+}
 
 /* --- שורה תחתונה: מקומות מימין, כפתור משמאל בתחתית --- */
 .flight-foot {

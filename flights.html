@@ -57,8 +57,22 @@
                 </div>
 
                 <div class="filters-row">
-                    <input id="filterOrigin" type="text" maxlength="3" placeholder="מוצא" aria-label="קוד נמל מוצא">
-                    <input id="filterDestination" type="text" maxlength="3" placeholder="יעד" aria-label="קוד נמל יעד">
+                    <span class="airport-field">
+                        <input id="filterOrigin" type="text" placeholder="מוצא — הקלידו עיר או קוד נמל"
+                               aria-label="חיפוש נמל מוצא" autocomplete="off" role="combobox"
+                               aria-expanded="false" aria-autocomplete="list"
+                               aria-controls="filterOriginSuggestions">
+                        <input type="hidden" id="filterOriginCode">
+                        <ul id="filterOriginSuggestions" class="airport-suggestions" role="listbox" hidden></ul>
+                    </span>
+                    <span class="airport-field">
+                        <input id="filterDestination" type="text" placeholder="יעד — הקלידו עיר או קוד נמל"
+                               aria-label="חיפוש נמל יעד" autocomplete="off" role="combobox"
+                               aria-expanded="false" aria-autocomplete="list"
+                               aria-controls="filterDestinationSuggestions">
+                        <input type="hidden" id="filterDestinationCode">
+                        <ul id="filterDestinationSuggestions" class="airport-suggestions" role="listbox" hidden></ul>
+                    </span>
                     <label class="filter-date">
                         <span>מתאריך</span>
                         <input id="filterFrom" type="date" aria-label="מתאריך יציאה">
@@ -70,6 +84,14 @@
                     <div class="filters-actions">
                         <button id="filterBtn" class="btn btn-primary" type="button">סנן</button>
                         <button id="clearFilterBtn" class="btn btn-outline" type="button">נקה</button>
+                    </div>
+                </div>
+
+                <div class="filters-tags" id="tagsFilter"
+                     role="group" aria-label="סינון לפי תגיות">
+                    <span class="filters-tags-label">תגיות</span>
+                    <div class="tag-options" id="filterTags">
+                        <span class="tags-loading">טוען תגיות…</span>
                     </div>
                 </div>
             </section>
@@ -131,6 +153,7 @@
 
     <script src="js/api.js"></script>
     <script src="js/auth.js"></script>
+    <script src="js/airport-autocomplete.js"></script>
     <script src="js/all-flights.js"></script>
 </body>
 </html>
