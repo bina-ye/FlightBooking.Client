@@ -172,8 +172,17 @@ continueBtn.addEventListener("click", () => {
         flightId,
         seatIds: selectedSeatIds.join(",")
     });
+    const bookingUrl = `booking.html?${bookingParams.toString()}`;
 
-    window.location.href = `booking.html?${bookingParams.toString()}`;
+    // טופס ההזמנה דורש התחברות — אנונימי יכול לבחור מושבים, אבל לא למלא טופס.
+    // שומרים את יעד החזרה (טופס ההזמנה עם הטיסה והמושבים הנבחרים),
+    // וכבר מחובר ממשיך ישירות.
+    if (!isLoggedIn()) {
+        goToLogin(bookingUrl);
+        return;
+    }
+
+    window.location.href = bookingUrl;
 });
 
 loadSeats();

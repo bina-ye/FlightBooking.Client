@@ -194,8 +194,16 @@ bookingForm.addEventListener("submit", async event => {
         // }
          else if (error.status === 401) {
 
+            // שמירת שדות הנוסע (בלי כרטיס/CVV) וחזרה לטופס הזה אחרי התחברות מחדש
+            savePendingBooking({
+                fullName: document.getElementById("fullName").value,
+                passport: document.getElementById("passport").value,
+                mealType: document.getElementById("mealType").value,
+                kashrutLevel: document.getElementById("kashrutLevel").value,
+                specialRequests: document.getElementById("specialRequests").value
+            });
             showMessage(bookingMessage, "פג תוקף ההתחברות. יש להתחבר מחדש.");
-            setTimeout(() => window.location.href = "login.html", 1500);
+            setTimeout(() => goToLogin(`booking.html${window.location.search}`), 1500);
         } else {
             showMessage(bookingMessage, error.message);
         }
@@ -210,4 +218,29 @@ bookingForm.addEventListener("submit", async event => {
     if (el) el.addEventListener("input", () => markField(id, false));
 });
 
+/* ---------- שחזור טופס שנשמר לפני התחברות מחדש ---------- */
+
+function restorePendingBooking() {
+    const saved = takePendingBooking();
+    if (!saved) return;
+
+    // ממלאים רק שדות שקיימים בדף (בשמירה קודמת ייתכן מבנה שונה)
+    const fields = ["fullName", "passport"];
+    fields.forEach(id => {
+        const el = document.getElementById(id);
+        if (el && typeof saved[id] === "string") el.value = saved[id];
+    });
+
+    ["mealType", "kashrutLevel"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && saved[id] !== undefined && saved[id] !== null) el.value = String(saved[id]);
+    });
+
+    const special = document.getElementById("specialRequests");
+    if (special && typeof saved.specialRequests === "string") {
+        special.value = saved.specialRequests;
+    }
+}
+
 loadSummary();
+restorePendingBooking();

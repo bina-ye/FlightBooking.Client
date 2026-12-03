@@ -28,8 +28,12 @@ if (registerForm) {
             const token = data.token || data.accessToken;
             if (token) {
                 setToken(token);
-                window.location.href = "index.html";
+                // חזרה לדף שממנו הגיעו (נתיב פנימי בלבד), או לחיפוש
+                const returnTo = getSafeReturnTo("index.html");
+                sessionStorage.removeItem("returnTo");
+                window.location.href = returnTo;
             } else {
+                // בלי טוקן — עוברים להתחברות שתחזיר ליעד השמור
                 window.location.href = "login.html";
             }
 

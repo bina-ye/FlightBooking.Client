@@ -15,6 +15,10 @@ const API_BASE = (() => {
 // שמירת הטוקן
 const TOKEN_KEY = "flightbooking_token";
 
+// מפתחות מצב זמני (sessionStorage) — נשמרים לזמן ההתחברות וחוזרים איתם
+const RETURN_TO_KEY = "returnTo";
+const PENDING_BOOKING_KEY = "pendingBooking";
+
 
 function getToken() {
     return localStorage.getItem(TOKEN_KEY);
@@ -30,6 +34,71 @@ function clearToken() {
 }
 function isLoggedIn() {
     return !!getToken();
+}
+
+/* ============================================================
+   שמירת יעד חזרה אחרי התחברות
+   ------------------------------------------------------------
+   בכל מקום שבו נדרשת התחברות שומרים כאן את כתובת הדף הנוכחי,
+   ולאחר התחברות מוצלחת חוזרים אליו במקום לדף הבית.
+   ============================================================ */
+
+/**
+ * מחזיר כתובת בטוחה לחזרה — רק נתיב יחסי פנימי בתוך האתר.
+ * דוחה כתובות חיצוניות (http:, //, javascript:) כדי למנוע open redirect.
+ */
+function getSafeReturnTo(fallback = "index.html") {
+    const saved = sessionStorage.getItem(RETURN_TO_KEY);
+    if (!saved) return fallback;
+
+    const value = String(saved).trim();
+
+    // must be a relative, same-site path: no scheme, no protocol-relative, no backslashes
+    const isUnsafe =
+        !value ||
+        /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(value) ||  // http:, javascript:, data:, ...
+        value.startsWith("//") ||
+        value.includes("\\");
+
+    return isUnsafe ? fallback : value;
+}
+
+/**
+ * מעביר למסך ההתחברות תוך שמירת הדף הנוכחי (כולל query) לחזרה אוטומטית.
+ * @param {string} [target] כתובת להחזיר אליה בסוף. ברירת מחדל: הדף הנוכחי.
+ */
+function goToLogin(target) {
+    const back = target || (window.location.pathname.split("/").pop() + window.location.search);
+    sessionStorage.setItem(RETURN_TO_KEY, back);
+    window.location.href = "login.html";
+}
+
+/* ============================================================
+   שמירת טופס הזמנה בכותרת התחברות (401 בזמן שליחה)
+   ------------------------------------------------------------
+   כשהטוקן פג בזמן מילוי הטופס, שומרים את שדות הנוסע כדי שלא
+   ימלאו הכול מחדש. מספר כרטיס ו-CVV אינם נשמרים מטעמי אבטחה.
+   ============================================================ */
+
+function savePendingBooking(data) {
+    try {
+        sessionStorage.setItem(PENDING_BOOKING_KEY, JSON.stringify(data));
+    } catch {
+        // אין מקום / מצב פרטי — לא קריטי
+    }
+}
+
+function takePendingBooking() {
+    const raw = sessionStorage.getItem(PENDING_BOOKING_KEY);
+    sessionStorage.removeItem(PENDING_BOOKING_KEY);
+    if (!raw) return null;
+
+    try {
+        const data = JSON.parse(raw);
+        return data && typeof data === "object" ? data : null;
+    } catch {
+        return null;
+    }
 }
 
 // קריאה כללית ל-API

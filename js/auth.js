@@ -24,8 +24,8 @@ if (loginForm) {
 
             setToken(token);
 
-            // חזרה לדף שממנו הגיעו, או לחיפוש
-            const returnTo = sessionStorage.getItem("returnTo") || "index.html";
+            // חזרה לדף שממנו הגיעו (נתיב פנימי בלבד), או לחיפוש
+            const returnTo = getSafeReturnTo("index.html");
             sessionStorage.removeItem("returnTo");
             window.location.href = returnTo;
 
@@ -72,6 +72,29 @@ function updateNav() {
         if (navAdmin) navAdmin.hidden = true;
         if (navAdminBookings) navAdminBookings.hidden = true;
     }
+}
+
+// "התחברות" מהניווט — שומרים את הדף הנוכחי כדי לחזור אליו אחרי ההתחברות.
+// מונע את הניווט הרגיל ל-login.html (שאיבד את היעד). לא פעיל בדף ההתחברות עצמו.
+const isOnLoginPage = /\/login\.html$/i.test(window.location.pathname);
+
+const navLoginLink = document.getElementById("navLogin");
+if (navLoginLink && !isOnLoginPage) {
+    navLoginLink.addEventListener("click", event => {
+        event.preventDefault();
+        goToLogin();
+    });
+}
+
+// כל קישור להתחברות שסומן ב-data-return-to שומר את הדף הנוכחי כיעד חזרה
+// (למשל הודעת "יש להתחבר" בדפים פנימיים). ה-login.html עצמו לא נרשם.
+if (!isOnLoginPage) {
+    document.querySelectorAll("a[data-return-to]").forEach(link => {
+        link.addEventListener("click", event => {
+            event.preventDefault();
+            goToLogin();
+        });
+    });
 }
 
 // "התנתקות" — התנהגות ברירת מחדל היא href="#" (זינוק לראש העמוד). מבטלים אותה,

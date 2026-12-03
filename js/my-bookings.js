@@ -601,7 +601,7 @@ async function saveBookingEdit() {
         }
         if (error.status === 401) {
             clearToken();
-            window.location.href = "login.html";
+            goToLogin("my-bookings.html");
         }
     } finally {
         saveBtn.disabled = false;
@@ -623,7 +623,7 @@ async function cancelBookingRow(id) {
         showMessage(bookingsMessage, error.message);
         if (error.status === 401) {
             clearToken();
-            window.location.href = "login.html";
+            goToLogin("my-bookings.html");
         }
     }
 }
@@ -680,16 +680,18 @@ document.getElementById("editPassportNumber")
         if (navLogin) navLogin.hidden = true;
         if (navLogout) navLogout.hidden = false;
         if (navMyBookings) navMyBookings.hidden = false;
+        if (navLogout) {
+            navLogout.addEventListener("click", e => {
+                e.preventDefault();
+                clearToken();
+                window.location.href = "index.html";
+            });
+        }
     } else {
         // בלי התחברות — "ההזמנות שלי" מוסתר ו"התחברות" משמשת ככתובת הראשית
         if (navMyBookings) navMyBookings.hidden = true;
-    }
-    if (navLogout) {
-        navLogout.addEventListener("click", e => {
-            e.preventDefault();
-            clearToken();
-            window.location.href = "index.html";
-        });
+        if (navLogin) navLogin.hidden = false;
+        if (navLogout) navLogout.hidden = true;
     }
 })();
 

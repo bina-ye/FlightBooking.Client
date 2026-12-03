@@ -74,7 +74,7 @@ function renderBooking(booking) {
             row.innerHTML = `
                 <div class="flight-main">
                     <div class="flight-number">${escapeHtml(pick(f, "flightNumber", "FlightNumber") ?? "")}</div>
-                    <div class="flight-route">
+                    <div class="flight-route" dir="ltr">
                         <span class="airport">${escapeHtml(pick(f, "originCode", "OriginCode") ?? "")}</span>
                         <span class="arrow">←</span>
                         <span class="airport">${escapeHtml(pick(f, "destinationCode", "DestinationCode") ?? "")}</span>
@@ -105,7 +105,21 @@ function renderBooking(booking) {
 
 (async function init() {
     if (!isLoggedIn()) {
-        showDetailsMessage("יש להתחבר כדי לצפות בפרטי ההזמנה.", "info");
+        // קישור התחברות ששומר את דף פרטי ההזמנה הזה (כולל ה-id) לחזרה
+        detailsMessage.classList.remove("message-error", "message-info", "message-success");
+        detailsMessage.classList.add("message-info");
+        detailsMessage.style.display = "block";
+        detailsMessage.textContent = "יש להתחבר כדי לצפות בפרטי ההזמנה. ";
+
+        const loginLink = document.createElement("a");
+        loginLink.href = "login.html";
+        loginLink.textContent = "למעבר להתחברות";
+        loginLink.addEventListener("click", event => {
+            event.preventDefault();
+            goToLogin();
+        });
+
+        detailsMessage.appendChild(loginLink);
         return;
     }
 
