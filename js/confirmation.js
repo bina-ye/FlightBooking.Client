@@ -57,7 +57,7 @@ function renderBooking(booking) {
             </div>
             <div class="summary-row">
                 <span class="label">מסלול</span>
-                <span>${segment.originCode} ← ${segment.destinationCode}</span>
+                <span dir="ltr">${segment.originCode} ← ${segment.destinationCode}</span>
             </div>
             <div class="summary-row">
                 <span class="label">המראה</span>

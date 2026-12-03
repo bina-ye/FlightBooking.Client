@@ -62,7 +62,7 @@ function renderFlight(flight) {
     card.innerHTML = `
         <div class="flight-main">
             <div class="flight-number">${esc(flight.flightNumber)}</div>
-            <div class="flight-route">
+            <div class="flight-route" dir="ltr">
                 <span class="airport">${esc(flight.originCode)}</span>
                 <span class="arrow">←</span>
                 <span class="airport">${esc(flight.destinationCode)}</span>

@@ -8,20 +8,37 @@ let filterDestinationAutocomplete = null;
 document.addEventListener('DOMContentLoaded', () => {
   hideMessage('message');
 
-  // התאריך המינימלי לבחירה = היום (לפי שעון המשתמש)
+  // התאריך המינימלי לבחירה = היום (לפי שעון המשתמש).
+  // מנהל עם "היסטוריה" מסומן — יכול לבחור גם תאריכים בעבר.
   const minDate = toIsoDate(new Date());
   const fromEl = document.getElementById('filterFrom');
   const toEl = document.getElementById('filterTo');
 
-  if (fromEl) fromEl.min = minDate;
-  if (toEl) toEl.min = minDate;
+  const applyMinDates = () => {
+    if (!fromEl || !toEl) return;
+    const floor = includePastEnabled() ? '' : minDate;
+    fromEl.min = floor;
+    toEl.min = fromEl.value && (!floor || fromEl.value > floor) ? fromEl.value : floor;
+  };
+
+  applyMinDates();
 
   // תאריך הסיום לא יכול להיות לפני תאריך ההתחלה
   fromEl?.addEventListener('change', () => {
     if (!toEl) return;
-    toEl.min = fromEl.value || minDate;
-    if (toEl.value && toEl.value < toEl.min) toEl.value = '';
+    applyMinDates();
+    if (toEl.value && toEl.min && toEl.value < toEl.min) toEl.value = '';
   });
+
+  // אפשרות ההיסטוריה — גלויה רק למנהל (השרת אוכף זאת גם אם יישלח בלי הרשאה)
+  if (isAdmin()) {
+    const pastFilter = document.getElementById('pastFilter');
+    if (pastFilter) pastFilter.hidden = false;
+    document.getElementById('filterIncludePast')?.addEventListener('change', () => {
+      applyMinDates();
+      loadCatalog(1);
+    });
+  }
 
   loadCatalog(1);
   loadTagFilter();
@@ -41,10 +58,15 @@ document.addEventListener('DOMContentLoaded', () => {
     // ניקוי הקודים שנבחרו בהשלמה האוטומטית
     filterOriginAutocomplete?.reset();
     filterDestinationAutocomplete?.reset();
+    // היומן ההיסטורי חוזר לברירת המחדל (טיסות עתידיות בלבד)
+    const pastToggle = document.getElementById('filterIncludePast');
+    if (pastToggle) pastToggle.checked = false;
+    if (fromEl) fromEl.min = minDate;
     if (toEl) toEl.min = minDate;
     // ניקוי סימוני התגיות
     document.querySelectorAll('input[name="filterTag"]:checked')
       .forEach(cb => { cb.checked = false; });
+    applyMinDates();
     loadCatalog(1);
   });
 
@@ -55,6 +77,24 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 });
+
+/** האם התפקיד של המשתמש המחובר הוא מנהל (מתוך ה-JWT) */
+function isAdmin() {
+  const token = getToken();
+  if (!token) return false;
+
+  try {
+    const payload = JSON.parse(atob(token.split(".")[1]));
+    return payload["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"] === "Admin";
+  } catch {
+    return false;
+  }
+}
+
+/** האם מצב ההיסטוריה פעיל (מנהל שסימן "הצגת טיסות שכבר המריאו") */
+function includePastEnabled() {
+  return isAdmin() && document.getElementById('filterIncludePast')?.checked === true;
+}
 
 /** אתחול השלמה אוטומטית לשדה סינון אחד; מחזיר null אם השדות חסרים */
 function initFilterAirport(inputId, hiddenId, listId) {
@@ -116,12 +156,16 @@ function buildCatalogParams(page) {
   const fromDate = document.getElementById('filterFrom')?.value;
   const toDate = document.getElementById('filterTo')?.value;
 
+  // היסטוריה: רק למנהל, ורק אם סומן. השרת מאפס את הדגל למי שאינו מנהל.
+  const includePast = includePastEnabled();
+
   const today = toIsoDate(new Date());
 
-  if (fromDate && fromDate < today) {
+  // עם היסטוריה מותר לסנן גם לתאריכים שעברו (לחיפוש טיסות שהמריאו)
+  if (!includePast && fromDate && fromDate < today) {
     throw validationError('לא ניתן לסנן מתאריך שכבר עבר.');
   }
-  if (toDate && toDate < today) {
+  if (!includePast && toDate && toDate < today) {
     throw validationError('תאריך הסיום לא יכול להיות בעבר.');
   }
   if (fromDate && toDate && toDate < fromDate) {
@@ -132,6 +176,7 @@ function buildCatalogParams(page) {
   if (destination) params.set('destinationCode', destination.toUpperCase());
   if (fromDate) params.set('fromDate', fromDate);
   if (toDate) params.set('toDate', toDate);
+  if (includePast) params.set('includePast', 'true');
 
   // תגיות מסומנות — נשלחות כשמות, אחת לכל פרמטר (AND בשרת).
   // URLSearchParams.append חוזר על אותו מפתח, וזה מה שה-API מצפה לו.
@@ -140,7 +185,7 @@ function buildCatalogParams(page) {
 
   return {
     params,
-    hasFilter: Boolean(origin || destination || fromDate || toDate || tags.length)
+    hasFilter: Boolean(origin || destination || fromDate || toDate || tags.length || includePast)
   };
 }
 
@@ -282,7 +327,7 @@ function renderFlightCard(flight) {
 
       ${tagsHtml}
 
-      <div class="flight-route">
+      <div class="flight-route" dir="ltr">
         <div class="route-side">
           <span class="route-code">${esc(flight.originCode)}</span>
           <span class="route-city">${esc(flight.originCity)}</span>
