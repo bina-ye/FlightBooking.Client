@@ -62,10 +62,10 @@ function renderFlight(flight) {
     card.innerHTML = `
         <div class="flight-main">
             <div class="flight-number">${esc(flight.flightNumber)}</div>
-            <div class="flight-route" dir="ltr">
-                <span class="airport">${esc(flight.originCode)}</span>
-                <span class="arrow">←</span>
-                <span class="airport">${esc(flight.destinationCode)}</span>
+            <div class="flight-route">
+                <span class="airport" dir="ltr">${esc(flight.originCode)}</span>
+                <span class="arrow" aria-hidden="true">←</span>
+                <span class="airport" dir="ltr">${esc(flight.destinationCode)}</span>
             </div>
             <div class="flight-time">
                 <span>יציאה: ${formatDateTime(flight.departureTime)}</span>

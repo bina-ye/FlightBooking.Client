@@ -1963,6 +1963,22 @@ body.center-head main > h1::before { inset-inline: 0; margin-inline: auto; }
     letter-spacing: -.02em;
 }
 
+.modal-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s3);
+    justify-content: flex-end;
+    margin-top: var(--s5);
+}
+
+.cancel-question {
+    margin: 0 0 var(--s4);
+    font-size: .95rem;
+    line-height: 1.7;
+    color: var(--ink);
+    font-weight: 600;
+}
+
 /* ============================ 19. FILTERS ============================ */
 .filters {
     display: flex;
@@ -2073,7 +2089,9 @@ body.center-head main > h1::before { inset-inline: 0; margin-inline: auto; }
     color: transparent;
     -webkit-text-fill-color: transparent;
     padding-inline-end: .06em;
+
 }
+/* #flightRoute { direction: rtl; unicode-bidi: isolate; } */
 
 .footer-brand-rule { width: 48px; height: 2px; background: var(--gold); margin: var(--s4) 0; }
 .footer-about,
@@ -2179,3 +2197,4 @@ body.center-head main > h1::before { inset-inline: 0; margin-inline: auto; }
     *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
     .hero-map .flyer-plane { display: none; }
 }
+/* מונע היפוך של מחרוזת מעורבת (קוד לטיני + עברית + חץ) בתוך תא RTL */

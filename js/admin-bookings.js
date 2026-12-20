@@ -17,6 +17,9 @@ const filterMessage = document.getElementById("filterMessage");
 let currentPage = 1;
 const pageSize = 12;
 
+// הפריטים בעמוד הנוכחי — נדרשים לבדיקת זמני ההמראה לפני ביטול
+let currentItems = [];
+
 // תנאי הסינון הפעילים. נשמרים כדי להעבירם גם בעמודי ההמשך (pagination).
 let activeFilters = { email: "", bookingCode: "" };
 
@@ -62,11 +65,28 @@ function statusLabel(raw) {
 
 /* ---------- כרטיס הזמנה ---------- */
 
+// קישור לפרטי הזמנה — מסמן שהמנהל הגיע מ"כל ההזמנות" ושומר את העמוד והסינון,
+// כדי שכפתור "חזרה לכל ההזמנות" בדף הפרטים יחזיר אותו לאותה רשימה.
+function detailsHref(bookingId) {
+    const params = new URLSearchParams({
+        id: String(bookingId),
+        from: "all",
+        page: String(currentPage)
+    });
+    if (activeFilters.email) params.set("email", activeFilters.email);
+    if (activeFilters.bookingCode) params.set("bookingCode", activeFilters.bookingCode);
+
+    return `booking-details.html?${params.toString()}`;
+}
+
 function renderBooking(item) {
     const card = document.createElement("article");
     card.className = "flight-card";
 
     const isCancelled = String(item.status || "").toLowerCase() === "cancelled";
+    // טיסה שכבר המריאה (או יצאה לדרך) — אסור לבטל
+    const hasDeparted = isPastServerDate(item.firstDepartureTime);
+    const cancelDisabled = isCancelled || hasDeparted;
 
     card.innerHTML = `
         <div class="flight-main">
@@ -84,11 +104,13 @@ function renderBooking(item) {
         </div>
         <div class="flight-side">
             <div class="flight-price">${formatPrice(item.totalAmount)}</div>
-            <a class="btn btn-secondary" href="booking-details.html?id=${encodeURIComponent(item.id)}">פרטים</a>
+            <a class="btn btn-secondary" href="${detailsHref(item.id)}">פרטים</a>
             <div class="booking-actions">
                 <button type="button" class="btn btn-danger"
-                        onclick="cancelBookingRow(${Number(item.id)})"
-                        ${isCancelled ? "disabled" : ""}>ביטול</button>
+                        onclick="cancelBookingRow(${Number(item.id)}, this.dataset.reference)"
+                        data-reference="${escapeHtml(item.bookingReference)}"
+                        ${cancelDisabled ? "disabled" : ""}
+                        ${hasDeparted && !isCancelled ? 'title="לא ניתן לבטל טיסה שכבר המריאה"' : ""}>ביטול</button>
             </div>
         </div>
     `;
@@ -140,6 +162,7 @@ async function loadAllBookings() {
         });
 
         const items = data.items || [];
+        currentItems = items;
         bookingsList.innerHTML = "";
 
         if (items.length === 0) {
@@ -177,9 +200,66 @@ async function loadAllBookings() {
 
 /* ---------- ביטול ---------- */
 
-async function cancelBookingRow(id) {
-    const ok = confirm("לבטל את ההזמנה? הפעולה אינה ניתנת לשחזור והמושבים ישוחררו.");
-    if (!ok) return;
+// מודאל אישור ביטול — מחזיר Promise<boolean>.
+// השאלה: האם הביטול נעשה באישור הלקוח?
+//   • אישור  → הביטול מתבצע.
+//   • ביטול   → הביטול אינו מתבצע.
+function askCustomerApproval(bookingReference) {
+    return new Promise(resolve => {
+        const modal = document.getElementById("cancelModal");
+        const question = document.getElementById("cancelModalQuestion");
+        const errorEl = document.getElementById("cancelModalError");
+        const confirmBtn = document.getElementById("cancelModalConfirm");
+        const rejectBtn = document.getElementById("cancelModalReject");
+        const closeBtn = document.getElementById("cancelModalClose");
+
+        const finish = answer => {
+            modal.classList.remove("open");
+            modal.setAttribute("aria-hidden", "true");
+            confirmBtn.onclick = rejectBtn.onclick = closeBtn.onclick = null;
+            modal.onclick = null;
+            document.removeEventListener("keydown", onKeydown);
+            resolve(answer);
+        };
+
+        const onKeydown = event => {
+            if (event.key === "Escape") finish(false);
+        };
+
+        question.textContent =
+            `ביטול הזמנה ${bookingReference || ""} — האם הביטול נעשה באישור הלקוח?`.replace(/\s+/g, " ");
+        errorEl.style.display = "none";
+
+        confirmBtn.onclick = () => finish(true);
+        rejectBtn.onclick = () => {
+            // הביטול לא יתבצע: מוצגת שגיאה, והמודאל נשאר פתוח עד סגירה מפורשת
+            errorEl.textContent = "לא ניתן לבטל את ההזמנה ללא אישור הלקוח.";
+            errorEl.style.display = "block";
+        };
+        closeBtn.onclick = () => finish(false);
+
+        // לחיצה על הרקע סוגרת — כמו ביטול
+        modal.onclick = event => {
+            if (event.target === modal) finish(false);
+        };
+        document.addEventListener("keydown", onKeydown);
+
+        modal.classList.add("open");
+        modal.setAttribute("aria-hidden", "false");
+        confirmBtn.focus();
+    });
+}
+
+async function cancelBookingRow(id, bookingReference) {
+    // הגנה נוספת — גם אם הכפתור נלחץ בדרך עקיפה (קונסולה / קישור ישיר)
+    const departure = currentItems.find(item => Number(item.id) === Number(id))?.firstDepartureTime;
+    if (isPastServerDate(departure)) {
+        showMessage(bookingsMessage, "לא ניתן לבטל טיסה שכבר הייתה.", "error");
+        return;
+    }
+
+    const approved = await askCustomerApproval(bookingReference);
+    if (!approved) return;
 
     try {
         await apiFetch(`/bookings/${id}`, { method: "DELETE" });
@@ -230,22 +310,13 @@ function wireFilters() {
 
 (function init() {
     // הסתרת הדף ממי שאינו מנהל — לפני כל קריאה לשרת
-    const role = (() => {
-        try {
-            const payload = JSON.parse(atob(getToken().split(".")[1]));
-            return payload["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"];
-        } catch {
-            return null;
-        }
-    })();
-
     if (!isLoggedIn()) {
         adminNotice.style.display = "block";
         bookingsMeta.textContent = "";
         return;
     }
 
-    if (role !== "Admin") {
+    if (!isAdmin()) {
         adminNotice.style.display = "block";
         bookingsList.innerHTML = "";
         bookingsMeta.textContent = "";
@@ -255,6 +326,19 @@ function wireFilters() {
     adminNotice.style.display = "none";
     // שורת הסינון נחשפת רק למנהל — כדי שלא תוצג למי שאין הרשאה
     if (bookingsFilter) bookingsFilter.hidden = false;
+
+    // שחזור עמוד/סינון כשחוזרים מדף פרטי הזמנה
+    const params = new URLSearchParams(window.location.search);
+    const restoredPage = parseInt(params.get("page"), 10);
+    if (Number.isInteger(restoredPage) && restoredPage > 0) currentPage = restoredPage;
+
+    activeFilters = {
+        email: (params.get("email") || "").trim(),
+        bookingCode: (params.get("bookingCode") || "").trim()
+    };
+    filterEmail.value = activeFilters.email;
+    filterBookingCode.value = activeFilters.bookingCode;
+
     wireFilters();
     loadAllBookings();
 })();

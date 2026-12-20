@@ -10,6 +10,9 @@ const bookingsMessage = document.getElementById("bookingsMessage");
 let currentPage = 1;
 const pageSize = 10;
 
+// הפריטים בעמוד הנוכחי — נדרשים לבדיקת זמני ההמראה לפני ביטול
+let currentItems = [];
+
 /* מצב העריכה הנוכחית */
 let currentBooking = null;        // BookingResponse מהשרת
 let mySeatIds = new Set();        // מושבים שכבר שייכים להזמנה
@@ -47,6 +50,8 @@ function renderBooking(item) {
     card.className = "flight-card";
 
     const isCancelled = String(item.status || "").toLowerCase() === "cancelled";
+    // טיסה שכבר המריאה (או יצאה לדרך) — אסור לבטל
+    const hasDeparted = isPastServerDate(item.firstDepartureTime);
 
     card.innerHTML = `
         <div class="flight-main">
@@ -69,7 +74,8 @@ function renderBooking(item) {
                         ${isCancelled ? "disabled" : ""}>עריכה</button>
                 <button type="button" class="btn btn-danger"
                         onclick="cancelBookingRow(${item.id})"
-                        ${isCancelled ? "disabled" : ""}>ביטול</button>
+                        ${isCancelled || hasDeparted ? "disabled" : ""}
+                        ${hasDeparted && !isCancelled ? 'title="לא ניתן לבטל טיסה שכבר המריאה"' : ""}>ביטול</button>
             </div>
         </div>
     `;
@@ -113,6 +119,7 @@ async function loadBookings() {
             `/bookings/my?pageNumber=${currentPage}&pageSize=${pageSize}`);
 
         const items = data.items || [];
+        currentItems = items;
         bookingsList.innerHTML = "";
 
         if (items.length === 0) {
@@ -611,6 +618,13 @@ async function saveBookingEdit() {
 /* ---------- ביטול ---------- */
 
 async function cancelBookingRow(id) {
+    // הגנה נוספת — גם אם הכפתור נלחץ בדרך עקיפה (קונסולה / קישור ישיר)
+    const departure = currentItems.find(item => item.id === id)?.firstDepartureTime;
+    if (isPastServerDate(departure)) {
+        showMessage(bookingsMessage, "לא ניתן לבטל טיסה שכבר הייתה.");
+        return;
+    }
+
     const ok = confirm(
         "לבטל את ההזמנה? הפעולה אינה ניתנת לשחזור והמושבים ישוחררו.");
     if (!ok) return;

@@ -249,6 +249,17 @@ async function getMyBookings(pageNumber = 1, pageSize = 10) {
     return apiFetch(`/bookings/my?${params.toString()}`);
 }
 
+// האם המשתמש המחובר הוא מנהל (לפי הטענה בטוקן). משמש רק להצגה —
+// ההרשאה האמיתית נבדקת תמיד בשרת.
+function isAdmin() {
+    try {
+        const payload = JSON.parse(atob(getToken().split(".")[1]));
+        return payload["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"] === "Admin";
+    } catch {
+        return false;
+    }
+}
+
 // כל ההזמנות במערכת (מנהל בלבד) — עם סינון אופציונלי לפי מיל וקוד הזמנה.
 // כל סינון נשלח לשרת רק אם הוזן; אחרת הפרמטר לא נכלל בבקשה.
 async function getAllBookings({ pageNumber = 1, pageSize = 10, email = "", bookingCode = "" } = {}) {

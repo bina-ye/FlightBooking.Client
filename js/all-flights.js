@@ -327,19 +327,22 @@ function renderFlightCard(flight) {
 
       ${tagsHtml}
 
-      <div class="flight-route" dir="ltr">
+<div class="flight-route">
         <div class="route-side">
-          <span class="route-code">${esc(flight.originCode)}</span>
+          <span class="route-code" dir="ltr">${esc(flight.originCode)}</span>
           <span class="route-city">${esc(flight.originCity)}</span>
-          <span class="route-time">${departure}</span>
+          <span class="route-time" dir="ltr">${departure}</span>
         </div>
-        <div class="route-arrow">←</div>
+        <div class="route-arrow" aria-hidden="true">←</div>
         <div class="route-side">
-          <span class="route-code">${esc(flight.destinationCode)}</span>
+          <span class="route-code" dir="ltr">${esc(flight.destinationCode)}</span>
           <span class="route-city">${esc(flight.destinationCity)}</span>
-          <span class="route-time">${arrival}</span>
+          <span class="route-time" dir="ltr">${arrival}</span>
         </div>
       </div>
+
+        
+      
 
       <div class="flight-foot">
         <span class="seats ${soldOut ? 'seats-none' : ''}">

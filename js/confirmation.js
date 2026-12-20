@@ -55,10 +55,13 @@ function renderBooking(booking) {
                 <span class="label">מספר טיסה</span>
                 <span>${segment.flightNumber || "—"}</span>
             </div>
+
+           
             <div class="summary-row">
                 <span class="label">מסלול</span>
-                <span dir="ltr">${segment.originCode} ← ${segment.destinationCode}</span>
+                <span dir="rtl"><span dir="ltr">${segment.originCode}</span> ← <span dir="ltr">${segment.destinationCode}</span></span>
             </div>
+            
             <div class="summary-row">
                 <span class="label">המראה</span>
                 <span>${formatDateTime(segment.departureTime)}</span>

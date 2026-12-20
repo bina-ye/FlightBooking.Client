@@ -126,8 +126,37 @@ async function loadSummary() {
     try {
         flight = await apiFetch(`/flights/${flightId}`);
 
-        document.getElementById("summaryFlight").textContent =
-            `${flight.flightNumber} · ${flight.originCode} ← ${flight.destinationCode} · ${formatDateTime(flight.departureTime)}`;
+        // כיוון המסלול: מוצא ← יעד, תמיד בסדר הזה.
+        // כל קוד נמל עטוף ב-dir="ltr" משלו, והחץ נייטרלי — כדי שתחת RTL
+        // הסדר לא יתהפך (כמו ב-seats.js ו-flights.js).
+        const summaryEl = document.getElementById("summaryFlight");
+        summaryEl.textContent = "";
+        summaryEl.setAttribute("dir", "rtl");
+
+        const summaryOrigin = document.createElement("span");
+        summaryOrigin.setAttribute("dir", "ltr");
+        summaryOrigin.textContent = flight.originCode;
+
+        const summaryArrow = document.createElement("span");
+        summaryArrow.textContent = "←";
+        summaryArrow.setAttribute("aria-hidden", "true");
+
+        const summaryDestination = document.createElement("span");
+        summaryDestination.setAttribute("dir", "ltr");
+        summaryDestination.textContent = flight.destinationCode;
+
+        const summaryNumber = document.createElement("span");
+        summaryNumber.setAttribute("dir", "ltr");
+        summaryNumber.textContent = flight.flightNumber;
+
+        const summaryDate = document.createElement("span");
+        summaryDate.setAttribute("dir", "ltr");
+        summaryDate.textContent = formatDateTime(flight.departureTime);
+
+        summaryEl.append(
+            summaryOrigin, " ", summaryArrow, " ", summaryDestination,
+            " · ", summaryNumber, " · ", summaryDate
+        );
 
         const seats = await apiFetch(`/flights/${flightId}/seats`);
         const chosenNumbers = seats
@@ -183,16 +212,10 @@ bookingForm.addEventListener("submit", async event => {
 
     } catch (error) {
         if (error.status === 409) {
-    showMessage(bookingMessage,
-        "המושב נתפס על ידי משתמש אחר. לא בוצע חיוב — אנא בחרו מושב אחר ונסו שוב.", "error");
-    // אפשר גם להחזיר אוטומטית למסך בחירת מושב אחרי 3 שניות
-    // setTimeout(() => window.location.href = `seats.html?flightId=${flightId}`, 3000);
-}
-        // if (error.status === 409) {
-        //     showMessage(bookingMessage,
-        //         "המושב נתפס על ידי משתמש אחר. אנא בחרו מושב אחר.");
-        // }
-         else if (error.status === 401) {
+            // המושב נתפס בין בחירת המושב לבין השליחה — לא בוצע חיוב
+            showMessage(bookingMessage,
+                "המושב נתפס על ידי משתמש אחר. לא בוצע חיוב — אנא בחרו מושב אחר ונסו שוב.", "error");
+        } else if (error.status === 401) {
 
             // שמירת שדות הנוסע (בלי כרטיס/CVV) וחזרה לטופס הזה אחרי התחברות מחדש
             savePendingBooking({

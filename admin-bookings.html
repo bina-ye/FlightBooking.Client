@@ -79,6 +79,28 @@
         </div>
     </main>
 
+    <!-- ===== מודאל אישור ביטול ע"י הלקוח ===== -->
+    <div id="cancelModal" class="modal" role="dialog" aria-modal="true"
+         aria-labelledby="cancelModalTitle" aria-hidden="true">
+        <div class="modal-content">
+            <h2 id="cancelModalTitle">אישור ביטול הזמנה</h2>
+
+            <p id="cancelModalQuestion" class="cancel-question"></p>
+
+            <div id="cancelModalError" class="message message-error" role="alert" style="display:none"></div>
+
+            <p class="hint">
+                הביטול מתבצע רק לאחר אישור הלקוח. המושבים ישוחררו והפעולה אינה ניתנת לשחזור.
+            </p>
+
+            <div class="modal-actions">
+                <button type="button" id="cancelModalConfirm" class="btn btn-danger">כן, באישור הלקוח — בטל</button>
+                <button type="button" id="cancelModalReject" class="btn btn-outline">לא באישור הלקוח</button>
+                <button type="button" id="cancelModalClose" class="btn btn-outline">סגור</button>
+            </div>
+        </div>
+    </div>
+
     <footer class="site-footer">
         <div class="container">
             <div class="footer-top">
